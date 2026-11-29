@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMed — Elderly Care Medication System</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Auth Verification Overlay (prevents UI flash while checking login state) -->
+  <div id="auth-loader" class="auth-screen">
+    <div class="login-card" style="text-align: center;">
+      <div class="brand-badge">SmartMed IoT</div>
+      <h2>Verifying Session...</h2>
+      <p class="subtitle">Checking caregiver credentials</p>
+    </div>
+  </div>
+
+  <!-- Login Screen (Visible only when signed out) -->
+  <div id="login-screen" class="auth-screen" style="display: none;" hidden>
+    <div class="login-card">
+      <div class="brand-badge">SmartMed IoT</div>
+      <h1>Caregiver Sign In</h1>
+      <p class="subtitle">Secure Medication &amp; Smart Locker Portal</p>
+
+      <form id="login-form" autocomplete="on">
+        <div class="form-group">
+          <label for="login-email">Caregiver Email</label>
+          <input
+            type="email"
+            id="login-email"
+            placeholder="caregiver@smartmed.org"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input
+            type="password"
+            id="login-password"
+            placeholder="••••••••"
+            required
+          />
+        </div>
+
+        <p id="login-error" class="error-msg" hidden></p>
+
+        <button type="submit" id="login-btn" class="btn-primary">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Protected App Shell (Strictly hidden until Firebase Auth confirms user) -->
+  <div id="app-shell" class="app-shell" style="display: none;" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="logo-dot"></span>
+        <h2>SmartMed</h2>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-section="dashboard">Dashboard</button>
+        <button class="nav-item" data-section="residents">Residents</button>
+        <button class="nav-item" data-section="medicines">Medicines</button>
+        <button class="nav-item" data-section="schedules">Schedules</button>
+        <button class="nav-item" data-section="lockers">Locker Activity</button>
+        <button class="nav-item" data-section="alerts">Alerts</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="caregiver-info" class="caregiver-badge">Not signed in</div>
+        <button id="logout-btn" class="btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <h1 id="page-title">Dashboard Overview</h1>
+        <span class="status-pill">System Online</span>
+      </header>
+
+      <!-- Dashboard Section -->
+      <section id="section-dashboard" class="content-section active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Active Residents</span>
+            <strong id="stat-residents" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Scheduled Doses</span>
+            <strong id="stat-schedules" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Medicines Tracked</span>
+            <strong id="stat-medicines" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card alert-highlight">
+            <span class="stat-label">Active Alerts</span>
+            <strong id="stat-alerts" class="stat-value">0</strong>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Recent Locker Activity</h3>
+          <div id="recent-activity-list" class="list-container">
+            <p class="empty-state">No locker activity recorded yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Placeholder Sections for Teammates -->
+      <section id="section-residents" class="content-section" hidden>
+        <div class="panel">
+          <h3>Residents Directory (R001–R003)</h3>
+          <p class="empty-state">Ready for Residents module integration.</p>
+        </div>
+      </section>
+
+      <section id="section-medicines" class="content-section" hidden>
+        <div class="panel">
+          <h3>Medicines Inventory</h3>
+          <p class="empty-state">Ready for Medicines module integration.</p>
+        </div>
+      </section>
+
+      <section id="section-schedules" class="content-section" hidden>
+        <div class="panel">
+          <h3>Medication Schedules</h3>
+          <p class="empty-state">Ready for Schedules module integration.</p>
+        </div>
+      </section>
+
+      <section id="section-lockers" class="content-section" hidden>
+        <div class="panel">
+          <h3>Smart Locker Logs (L001–L003)</h3>
+          <p class="empty-state">Ready for Locker Activity module integration.</p>
+        </div>
+      </section>
+
+      <section id="section-alerts" class="content-section" hidden>
+        <div class="panel">
+          <h3>Caregiver Alerts</h3>
+          <p class="empty-state">Ready for Alerts module integration.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/auth-dashboard.js"></script>
+</body>
+</html>

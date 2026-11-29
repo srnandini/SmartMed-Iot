@@ -4,3 +4,4 @@
 backend/face_data/
 __pycache__/
 *.pyc
+frontend/js/firebase-config.js
