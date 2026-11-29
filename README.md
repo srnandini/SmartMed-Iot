@@ -1,0 +1,2 @@
+# SmartMed-Iot
+community project
