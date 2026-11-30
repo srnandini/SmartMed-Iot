@@ -1,0 +1,283 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMed — Medicines Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f8fc;
+      color: #0f294a;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #dce9f5;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 41, 74, 0.05);
+    }
+    h1, h2 {
+      margin-top: 0;
+      color: #0f294a;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid #b8d0e8;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    button {
+      background: #1d6fd8;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1558b0;
+    }
+    button.danger {
+      background: #c62828;
+    }
+    button.secondary {
+      background: #eef5fc;
+      color: #0f294a;
+      border: 1px solid #b8d0e8;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e6eff8;
+      font-size: 14px;
+    }
+    th {
+      background: #eef5fc;
+      color: #0f294a;
+    }
+    .badge-ok {
+      background: #e6f6ec;
+      color: #1b6b3a;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .badge-low {
+      background: #fdecec;
+      color: #b71c1c;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    #status-msg {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>SmartMed — Medicine Inventory (Person 3 Test)</h1>
+      <form id="medicine-form">
+        <div class="grid">
+          <div>
+            <label for="med-name">Medicine Name</label>
+            <input id="med-name" type="text" placeholder="Metformin 500mg" required />
+          </div>
+          <div>
+            <label for="med-dosage">Dosage</label>
+            <input id="med-dosage" type="text" placeholder="1 tablet" required />
+          </div>
+          <div>
+            <label for="med-stock">Stock Quantity</label>
+            <input id="med-stock" type="number" min="0" placeholder="60" required />
+          </div>
+          <div>
+            <label for="med-expiry">Expiry Date</label>
+            <input id="med-expiry" type="date" required />
+          </div>
+        </div>
+        <div style="margin-bottom: 14px;">
+          <label for="med-instructions">Instructions</label>
+          <input id="med-instructions" type="text" placeholder="Take after breakfast with water" required />
+        </div>
+        <button type="submit" id="submit-btn">Add Medicine</button>
+        <button type="button" class="secondary" id="cancel-edit-btn" style="display: none;">Cancel Edit</button>
+      </form>
+      <div id="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Saved Medicines</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Dosage</th>
+            <th>Stock</th>
+            <th>Expiry</th>
+            <th>Instructions</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="medicines-tbody">
+          <tr><td colspan="6">Loading medicines...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      addMedicine,
+      getAllMedicines,
+      updateMedicine,
+      deleteMedicine
+    } from "./js/medicines-schedules.js";
+
+    const form = document.getElementById("medicine-form");
+    const tbody = document.getElementById("medicines-tbody");
+    const statusMsg = document.getElementById("status-msg");
+    const submitBtn = document.getElementById("submit-btn");
+    const cancelEditBtn = document.getElementById("cancel-edit-btn");
+
+    const nameInput = document.getElementById("med-name");
+    const dosageInput = document.getElementById("med-dosage");
+    const stockInput = document.getElementById("med-stock");
+    const expiryInput = document.getElementById("med-expiry");
+    const instructionsInput = document.getElementById("med-instructions");
+
+    let editingId = null;
+
+    function setStatus(text, isError = false) {
+      statusMsg.textContent = text;
+      statusMsg.style.color = isError ? "#b71c1c" : "#1b6b3a";
+    }
+
+    function resetForm() {
+      form.reset();
+      editingId = null;
+      submitBtn.textContent = "Add Medicine";
+      cancelEditBtn.style.display = "none";
+    }
+
+    async function renderMedicines() {
+      try {
+        const meds = await getAllMedicines();
+        if (meds.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6">No medicines added yet.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = meds.map((med) => {
+          const isLow = Number(med.stock_quantity) < 10;
+          const badgeClass = isLow ? "badge-low" : "badge-ok";
+          const badgeText = isLow ? `${med.stock_quantity} (Low)` : `${med.stock_quantity}`;
+          return `
+            <tr>
+              <td><strong>${med.medicine_name}</strong></td>
+              <td>${med.dosage}</td>
+              <td><span class="${badgeClass}">${badgeText}</span></td>
+              <td>${med.expiry_date || "-"}</td>
+              <td>${med.instructions}</td>
+              <td>
+                <button type="button" class="secondary edit-btn" data-id="${med.id}">Edit</button>
+                <button type="button" class="danger delete-btn" data-id="${med.id}">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        document.querySelectorAll(".edit-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const med = meds.find((m) => m.id === btn.dataset.id);
+            if (!med) return;
+            editingId = med.id;
+            nameInput.value = med.medicine_name;
+            dosageInput.value = med.dosage;
+            stockInput.value = med.stock_quantity;
+            expiryInput.value = med.expiry_date || "";
+            instructionsInput.value = med.instructions;
+            submitBtn.textContent = "Update Medicine";
+            cancelEditBtn.style.display = "inline-block";
+          });
+        });
+
+        document.querySelectorAll(".delete-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            try {
+              await deleteMedicine(btn.dataset.id);
+              setStatus("Medicine deleted.");
+              await renderMedicines();
+            } catch (err) {
+              setStatus("Error deleting medicine: " + err.message, true);
+            }
+          });
+        });
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6">Failed to load medicines: ${err.message}</td></tr>`;
+      }
+    }
+
+    cancelEditBtn.addEventListener("click", resetForm);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        medicine_name: nameInput.value,
+        dosage: dosageInput.value,
+        stock_quantity: stockInput.value,
+        expiry_date: expiryInput.value,
+        instructions: instructionsInput.value
+      };
+
+      try {
+        if (editingId) {
+          await updateMedicine(editingId, payload);
+          setStatus("Medicine updated successfully.");
+        } else {
+          await addMedicine(payload);
+          setStatus("Medicine added to Firestore.");
+        }
+        resetForm();
+        await renderMedicines();
+      } catch (err) {
+        setStatus("Error saving medicine: " + err.message, true);
+      }
+    });
+
+    renderMedicines();
+  </script>
+</body>
+</html>

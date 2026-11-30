@@ -1,0 +1,344 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMed — Schedules Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f8fc;
+      color: #0f294a;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #dce9f5;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 41, 74, 0.05);
+    }
+    .reminder-card {
+      background: #eef6ff;
+      border: 1px solid #b8d8f8;
+    }
+    h1, h2 {
+      margin-top: 0;
+      color: #0f294a;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    select, input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid #b8d0e8;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #ffffff;
+    }
+    button {
+      background: #1d6fd8;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1558b0;
+    }
+    button.danger {
+      background: #c62828;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    button.tab-btn {
+      background: #eef5fc;
+      color: #0f294a;
+      border: 1px solid #b8d0e8;
+    }
+    button.tab-btn.active {
+      background: #1d6fd8;
+      color: #ffffff;
+      border-color: #1d6fd8;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e6eff8;
+      font-size: 14px;
+    }
+    th {
+      background: #eef5fc;
+      color: #0f294a;
+    }
+    .badge {
+      background: #e6f6ec;
+      color: #1b6b3a;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    #status-msg {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card reminder-card">
+      <h2>Upcoming Medicine Reminders (Next 2 Hours)</h2>
+      <div id="reminders-list">Checking schedules...</div>
+    </div>
+
+    <div class="card">
+      <h1>SmartMed — Assign Medicine Schedule (Person 3 Test)</h1>
+      <form id="schedule-form">
+        <div class="grid">
+          <div>
+            <label for="resident-select">Resident & Locker</label>
+            <select id="resident-select" required>
+              <option value="R001|L001">R001 — Locker L001</option>
+              <option value="R002|L002">R002 — Locker L002</option>
+              <option value="R003|L003">R003 — Locker L003</option>
+            </select>
+          </div>
+          <div>
+            <label for="medicine-select">Medicine</label>
+            <select id="medicine-select" required>
+              <option value="">Loading medicines...</option>
+            </select>
+          </div>
+          <div>
+            <label for="slot-select">Compartment Slot</label>
+            <select id="slot-select" required>
+              <option value="Morning">Morning ☀️</option>
+              <option value="Afternoon">Afternoon 🌤️</option>
+              <option value="Night">Night 🌙</option>
+            </select>
+          </div>
+          <div>
+            <label for="time-input">Scheduled Time</label>
+            <input id="time-input" type="time" required />
+          </div>
+        </div>
+        <button type="submit">Save Schedule</button>
+      </form>
+      <div id="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Medicine Schedules</h2>
+      <div class="filter-row">
+        <button type="button" class="tab-btn active" data-slot="All">All</button>
+        <button type="button" class="tab-btn" data-slot="Morning">Morning ☀️</button>
+        <button type="button" class="tab-btn" data-slot="Afternoon">Afternoon 🌤️</button>
+        <button type="button" class="tab-btn" data-slot="Night">Night 🌙</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Resident</th>
+            <th>Locker</th>
+            <th>Slot</th>
+            <th>Time</th>
+            <th>Medicine</th>
+            <th>Dosage</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="schedules-tbody">
+          <tr><td colspan="8">Loading schedules...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      getAllMedicines,
+      addSchedule,
+      getAllSchedules,
+      deleteSchedule
+    } from "./js/medicines-schedules.js";
+
+    const form = document.getElementById("schedule-form");
+    const residentSelect = document.getElementById("resident-select");
+    const medicineSelect = document.getElementById("medicine-select");
+    const slotSelect = document.getElementById("slot-select");
+    const timeInput = document.getElementById("time-input");
+    const tbody = document.getElementById("schedules-tbody");
+    const remindersList = document.getElementById("reminders-list");
+    const statusMsg = document.getElementById("status-msg");
+
+    let medicinesCache = [];
+    let schedulesCache = [];
+    let activeFilter = "All";
+
+    function setStatus(text, isError = false) {
+      statusMsg.textContent = text;
+      statusMsg.style.color = isError ? "#b71c1c" : "#1b6b3a";
+    }
+
+    function minutesFromHHMM(hhmm) {
+      if (!hhmm || !hhmm.includes(":")) return null;
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function renderReminders(schedules) {
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+
+      const upcoming = schedules.filter((item) => {
+        const schedMins = minutesFromHHMM(item.scheduled_time);
+        if (schedMins === null) return false;
+        const diff = schedMins - nowMins;
+        return diff >= 0 && diff <= 120;
+      });
+
+      if (upcoming.length === 0) {
+        remindersList.textContent = "No doses scheduled within the next 2 hours.";
+        return;
+      }
+
+      remindersList.innerHTML = upcoming
+        .map(
+          (u) =>
+            `<div style="margin-bottom:6px;"><strong>${u.resident_id}</strong> (${u.locker_id} - ${u.slot}) at <strong>${u.scheduled_time}</strong>: ${u.medicine_name} (${u.dosage})</div>`
+        )
+        .join("");
+    }
+
+    function renderSchedules() {
+      const filtered =
+        activeFilter === "All"
+          ? schedulesCache
+          : schedulesCache.filter((s) => s.slot === activeFilter);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8">No schedules found for ${activeFilter}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (s) => `
+          <tr>
+            <td><strong>${s.resident_id}</strong></td>
+            <td>${s.locker_id}</td>
+            <td>${s.slot}</td>
+            <td><strong>${s.scheduled_time}</strong></td>
+            <td>${s.medicine_name}</td>
+            <td>${s.dosage}</td>
+            <td><span class="badge">${s.status || "Active"}</span></td>
+            <td><button type="button" class="danger del-sched-btn" data-id="${s.id}">Delete</button></td>
+          </tr>
+        `
+        )
+        .join("");
+
+      document.querySelectorAll(".del-sched-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            await deleteSchedule(btn.dataset.id);
+            setStatus("Schedule removed.");
+            await loadData();
+          } catch (err) {
+            setStatus("Error deleting schedule: " + err.message, true);
+          }
+        });
+      });
+    }
+
+    async function loadData() {
+      medicinesCache = await getAllMedicines();
+      if (medicinesCache.length === 0) {
+        medicineSelect.innerHTML = `<option value="">Add a medicine first in medicines-test.html</option>`;
+      } else {
+        medicineSelect.innerHTML = medicinesCache
+          .map((m) => `<option value="${m.id}">${m.medicine_name} (${m.dosage})</option>`)
+          .join("");
+      }
+
+      schedulesCache = await getAllSchedules();
+      renderSchedules();
+      renderReminders(schedulesCache);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.slot;
+        renderSchedules();
+      });
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const [resident_id, locker_id] = residentSelect.value.split("|");
+      const med = medicinesCache.find((m) => m.id === medicineSelect.value);
+      if (!med) {
+        setStatus("Please select a valid medicine first.", true);
+        return;
+      }
+
+      try {
+        await addSchedule({
+          resident_id,
+          locker_id,
+          medicine_id: med.id,
+          medicine_name: med.medicine_name,
+          dosage: med.dosage,
+          slot: slotSelect.value,
+          scheduled_time: timeInput.value,
+          status: "Active"
+        });
+        setStatus("Schedule saved to Firestore.");
+        form.reset();
+        await loadData();
+      } catch (err) {
+        setStatus("Error saving schedule: " + err.message, true);
+      }
+    });
+
+    loadData().catch((err) => {
+      setStatus("Failed to load data: " + err.message, true);
+    });
+  </script>
+</body>
+</html>
